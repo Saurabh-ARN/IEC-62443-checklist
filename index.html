@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aeron Systems — IEC 62443-4-1 & 4-2 Audit Checklist (XTM)</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222534;
+    --border: #2e3347;
+    --text: #e2e6f0;
+    --muted: #7a8099;
+    --accent: #4f8ef7;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --orange: #f97316;
+    --purple: #a855f7;
+    --cyan: #06b6d4;
+    --tag-hw: #1e3a5f;
+    --tag-fw: #1e4a2f;
+    --tag-proc: #3a1e4a;
+    --tag-sl2: #4a2a1e;
+    --tag-net: #1e3d4a;
+    --tag-wl: #3a3a1e;
+    
+    /* Classification Colors */
+    --cls-mandatory: #ef4444;
+    --cls-conditional: #f97316;
+    --cls-re: #a855f7;
+    --cls-recommended: #06b6d4;
+
+    /* Dev Status Colors */
+    --status-notstarted: #ef4444;
+    --status-tbd: #64748b;
+    --status-underdev: #3b82f6;
+    --status-done: #22c55e;
+    --status-na: #475569;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.5; }
+
+  /* HEADER */
+  .header { background: linear-gradient(135deg, #0d1b3e 0%, #1a1d27 100%); border-bottom: 1px solid var(--border); padding: 20px 24px; display: flex; align-items: center; gap: 16px; }
+  .logo { font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .logo span { color: var(--text); }
+  .header-subtitle { color: var(--muted); font-size: 12px; }
+  .header-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .btn { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; font-size: 12px; transition: all 0.15s; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-primary:hover { background: #3a7de8; color: #fff; }
+
+  /* STATS BAR */
+  .stats-bar { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .stat { flex: 1; padding: 14px 20px; border-right: 1px solid var(--border); text-align: center; }
+  .stat:last-child { border-right: none; }
+  .stat-num { font-size: 24px; font-weight: 700; line-height: 1; }
+  .stat-label { color: var(--muted); font-size: 10px; margin-top: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* PROGRESS */
+  .progress-section { padding: 16px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+  .progress-tracks { display: flex; flex-direction: column; gap: 8px; }
+  .progress-track { display: flex; align-items: center; gap: 10px; }
+  .track-label { width: 140px; font-size: 12px; color: var(--muted); }
+  .track-bar { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .track-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .track-pct { width: 40px; text-align: right; font-size: 12px; font-weight: 600; }
+  .fill-green { background: linear-gradient(90deg, var(--green), #16a34a); }
+  .fill-blue { background: linear-gradient(90deg, var(--accent), #3b82f6); }
+
+  /* STARRED DASHBOARD */
+  .starred-section { padding: 16px 24px; background: #131924; border-bottom: 1px solid rgba(79, 142, 247, 0.2); display: none; }
+  .starred-section.visible { display: block; }
+  .starred-title { font-size: 13px; font-weight: 700; color: #93c5fd; display: flex; align-items: center; gap: 6px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .starred-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .star-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .star-card-info { min-width: 0; }
+  .star-card-id { font-size: 10px; font-family: monospace; color: var(--muted); }
+  .star-card-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  
+  /* FILTERS */
+  .filters { padding: 14px 24px; background: var(--surface2); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .filter-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .filter-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-right: 2px; min-width: 90px; }
+  .chip { padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; font-size: 11px; transition: all 0.15s; user-select: none; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  
+  /* Colorized Status Chips */
+  .chip.f-notstarted.active { background: var(--status-notstarted); border-color: var(--status-notstarted); }
+  .chip.f-tbd.active { background: var(--status-tbd); border-color: var(--status-tbd); }
+  .chip.f-underdev.active { background: var(--status-underdev); border-color: var(--status-underdev); }
+  .chip.f-done.active { background: var(--status-done); border-color: var(--status-done); }
+  .chip.f-na.active { background: var(--status-na); border-color: var(--status-na); }
+
+  .search-input { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; width: 220px; outline: none; }
+  .search-input:focus { border-color: var(--accent); }
+  .filter-spacer { flex: 1; }
+
+  /* SECTIONS */
+  .content { padding: 0 24px 40px; }
+  .section { margin-top: 20px; }
+  .section-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px 8px 0 0; cursor: pointer; user-select: none; }
+  .section-header:hover { background: var(--surface2); }
+  .section-toggle { font-size: 16px; transition: transform 0.2s; color: var(--muted); }
+  .section-header.collapsed .section-toggle { transform: rotate(-90deg); }
+  .section-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .section-std { font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .std-41 { background: #1e3a5f; color: #60a5fa; }
+  .std-42 { background: #3a1e1e; color: #f87171; }
+  .section-count { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .section-mini-progress { display: flex; align-items: center; gap: 8px; }
+  .mini-bar { width: 80px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 3px; background: var(--green); transition: width 0.3s; }
+
+  /* ITEMS CONTAINER */
+  .items-container { border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; overflow: hidden; }
+  
+  /* CHECKLIST ITEM STRUCTURE */
+  .item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); transition: background 0.12s; position: relative; }
+  .item:last-child { border-bottom: none; }
+  .item:hover { background: var(--surface2); }
+  .item.hidden { display: none; }
+
+  /* Star Interactive Indicator */
+  .star-btn { font-size: 18px; color: #334155; cursor: pointer; transition: transform 0.1s, color 0.1s; user-select: none; padding: 2px 4px; }
+  .star-btn:hover { transform: scale(1.15); color: #94a3b8; }
+  .item.starred .star-btn { color: #eab308; text-shadow: 0 0 4px rgba(234,179,8,0.3); }
+
+  /* Dynamic Multi-state Visual Pill Indicators */
+  .state-pill { font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.3px; width: 140px; text-align: center; cursor: pointer; user-select: none; transition: opacity 0.15s; border: 1px solid transparent; }
+  .item.not-started .state-pill { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+  .item.tbd .state-pill { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border-color: rgba(148, 163, 184, 0.3); }
+  .item.under-development .state-pill { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+  .item.done .state-pill { background: rgba(34, 197, 94, 0.15); color: #4ade80; border-color: rgba(34, 197, 94, 0.3); }
+  
+  /* Inline N/A Action Control Button */
+  .na-action-btn { font-size: 10px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); padding: 4px 8px; border-radius: 4px; cursor: pointer; background: var(--surface); user-select: none; }
+  .na-action-btn:hover { border-color: var(--muted); color: var(--text); }
+  .item.na .na-action-btn { background: #475569; color: #fff; border-color: #475569; }
+
+  /* Body Details Elements styling overrides */
+  .item-body { flex: 1; min-width: 0; }
+  .item-header-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .item-id { font-size: 11px; color: var(--muted); font-family: monospace; }
+  .item-title { font-size: 13px; color: var(--text); margin-top: 1px; font-weight: 500; }
+  .item.done .item-title { text-decoration: line-through; color: var(--muted); }
+  .item.na .item-body { opacity: 0.4; }
+  .item.na .item-title { text-decoration: none; }
+  .item-desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  .item-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .tag-hw { background: var(--tag-hw); color: #60a5fa; }
+  .tag-fw background: var(--tag-fw); color: #4ade80; }
+  .tag-proc { background: var(--tag-proc); color: #c084fc; }
+  .tag-sl2 { background: var(--tag-sl2); color: #fb923c; }
+  .tag-net { background: var(--tag-net); color: #22d3ee; }
+  .tag-wl { background: var(--tag-wl); color: #fbbf24; }
+  .tag-critical { background: #3a1e1e; color: #f87171; border: 1px solid #7f1d1d; }
+  
+  /* Classifications Design Aesthetics elements details mapping */
+  .tag-cls { border: 1px solid rgba(255,255,255,0.1); }
+  .tag-mandatory { background: #3a1e1e; color: #f87171; border-color: #7f1d1d; }
+  .tag-conditional { background: #3a2a1e; color: #fb923c; border-color: #7c2d12; }
+  .tag-re { background: #2e1e3a; color: #c084fc; border-color: #581c87; }
+  .tag-recommended { background: #1e3d4a; color: #22d3ee; border-color: #115e59; }
+
+  .item-priority { width: 4px; height: 32px; border-radius: 2px; flex-shrink: 0; }
+  .priority-high { background: var(--red); }
+  .priority-med { background: var(--yellow); }
+  .priority-low { background: var(--green); }
+
+  /* COLLAPSED LOGIC CLASSES wrapper settings elements container blocks details design mapping options profiles fields tags controls checkboxes state views indicators filters groups tags controls text searches logic filters properties */
+  .items-wrapper.collapsed { display: none; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); }
+
+  /* EXPORT MODAL PANEL STYLINGS */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: 460px; max-width: 90vw; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal-close { float: right; cursor: pointer; color: var(--muted); font-size: 18px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+  @media (max-width: 700px) {
+    .stats-bar { flex-wrap: wrap; }
+    .stat { flex: 1 1 30%; border-bottom: 1px solid var(--border); }
+    .search-input { width: 100%; }
+    .header { flex-wrap: wrap; }
+    .header-right { width: 100%; }
+    .item { flex-wrap: wrap; }
+    .state-pill { width: 100%; order: 2; }
+    .na-action-btn { order: 3; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">AERON<span>SYSTEMS</span></div>
+    <div class="header-subtitle">XTM Product Family · ISA/IEC 62443 Engineering Tracking Dashboard</div>
+  </div>
+  <div class="header-right">
+    <button class="btn" onclick="exportCSV()">Export CSV</button>
+    <button class="btn" onclick="window.print()">Print</button>
+    <button class="btn btn-primary" onclick="resetAll()">Reset All States</button>
+  </div>
+</div>
+
+<div class="starred-section" id="starredDashboard">
+  <div class="starred-title">★ Pinned High-Priority Requirements</div>
+  <div class="starred-grid" id="starredGrid"></div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num" id="stat-total">—</div><div class="stat-label">Total Items</div></div>
+  <div class="stat"><div class="stat-num" style="color:var(--status-notstarted)" id="stat-ns">0</div><div class="stat-label">Not Started</div></div>
+  <div class="stat"><div class="stat-num" style="color:var(--status-tbd)" id="stat-tbd">0</div><div class="stat-label">TBD</div></div>
+  <div class="stat"><div class="stat-num" style="color:var(--status-underdev)" id="stat-ud">0</div><div class="stat-label">Under Dev</div></div>
+  <div class="stat"><div class="stat-num" style="color:var(--status-done)" id="stat-done">0</div><div class="stat-label">Done</div></div>
+  <div class="stat"><div class="stat-num" style="color:var(--muted)" id="stat-na">0</div><div class="stat-label">N/A Mode</div></div>
+  <div class="stat"><div class="stat-num blue" id="stat-pct">0%</div><div class="stat-label">Engineering Progress</div></div>
+</div>
+
+<div class="progress-section">
+  <div class="progress-header"><span>Lifecycle Verification Matrix Progress</span><span id="prog-label">0 of 0 metrics logged</span></div>
+  <div class="progress-tracks">
+    <div class="progress-track">
+      <div class="track-label">62443-4-1 SDL Process</div>
+      <div class="track-bar"><div class="track-fill fill-blue" id="prog-41" style="width:0%"></div></div>
+      <div class="track-pct" id="pct-41">0%</div>
+    </div>
+    <div class="progress-track">
+      <div class="track-label">62443-4-2 SL 2 Firmware</div>
+      <div class="track-bar"><div class="track-fill fill-green" id="prog-42" style="width:0%"></div></div>
+      <div class="track-pct" id="pct-42">0%</div>
+    </div>
+  </div>
+</div>
+
+<div class="filters">
+  <div class="filter-row">
+    <div class="filter-group">
+      <span class="filter-label">Standard Target</span>
+      <div class="chip active" data-filter="std" data-val="all" onclick="setFilter('std','all',this)">All Standards</div>
+      <div class="chip" data-filter="std" data-val="4-1" onclick="setFilter('std','4-1',this)">4-1 SDL Process</div>
+      <div class="chip" data-filter="std" data-val="4-2" onclick="setFilter('std','4-2',this)">4-2 Embedded Target</div>
+    </div>
+    <div class="filter-spacer"></div>
+    <input class="search-input" type="text" placeholder="Search criteria id or title..." id="searchInput" oninput="applyFilters()">
+  </div>
+  
+  <div class="filter-row">
+    <div class="filter-group">
+      <span class="filter-label">Classification</span>
+      <div class="chip active" data-filter="classification" data-val="all" onclick="setFilter('classification','all',this)">All Classifications</div>
+      <div class="chip cls-mandatory" data-filter="classification" data-val="Mandatory" onclick="setFilter('classification','Mandatory',this)">Mandatory</div>
+      <div class="chip cls-conditional" data-filter="classification" data-val="Conditional" onclick="setFilter('classification','Conditional',this)">Conditional</div>
+      <div class="chip cls-re" data-filter="classification" data-val="RE — SL 2 Enhancement" onclick="setFilter('classification','RE — SL 2 Enhancement',this)">SL 2 Upgrade (RE)</div>
+      <div class="chip cls-recommended" data-filter="classification" data-val="Recommended" onclick="setFilter('classification','Recommended',this)">Recommended</div>
+    </div>
+  </div>
+
+  <div class="filter-row">
+    <div class="filter-group">
+      <span class="filter-label">Dev Status</span>
+      <div class="chip active" data-filter="status" data-val="all" onclick="setFilter('status','all',this)">All Statuses</div>
+      <div class="chip f-notstarted" data-filter="status" data-val="not-started" onclick="setFilter('status','not-started',this)">Not Started</div>
+      <div class="chip f-tbd" data-filter="status" data-val="tbd" onclick="setFilter('status','tbd',this)">TBD</div>
+      <div class="chip f-underdev" data-filter="status" data-val="under-development" onclick="setFilter('status','under-development',this)">Under Dev</div>
+      <div class="chip f-done" data-filter="status" data-val="done" onclick="setFilter('status','done',this)">Done</div>
+      <div class="chip f-na" data-filter="status" data-val="na" onclick="setFilter('status','na',this)">N/A</div>
+      <div class="chip" style="border-color:#eab308; color:#eab308" data-filter="status" data-val="starred" onclick="setFilter('status','starred',this)">★ Pinned/Starred</div>
+    </div>
+  </div>
+
+  <div class="filter-row">
+    <div class="filter-group">
+      <span class="filter-label">Domain Layer</span>
+      <div class="chip active" data-filter="tag" data-val="all" onclick="setFilter('tag','all',this)">All Layers</div>
+      <div class="chip" data-filter="tag" data-val="hw" onclick="setFilter('tag','hw',this)">Hardware Architecture</div>
+      <div class="chip" data-filter="tag" data-val="fw" onclick="setFilter('tag','fw',this)">Embedded Firmware</div>
+      <div class="chip" data-filter="tag" data-val="proc" onclick="setFilter('tag','proc',this)">Internal Process</div>
+      <div class="chip" data-filter="tag" data-val="net" onclick="setFilter('tag','net',this)">Network Layer</div>
+      <div class="chip" data-filter="tag" data-val="wl" onclick="setFilter('tag','wl',this)">Wireless Communications</div>
+      <div class="chip" data-filter="tag" data-val="critical" onclick="setFilter('tag','critical',this)">High Criticality</div>
+    </div>
+  </div>
+</div>
+
+<div class="content" id="mainContent"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <span class="modal-close" onclick="closeModal()">✕</span>
+    <div class="modal-title">Export Operations Matrix Data</div>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="doExport()">Download CSV</button>
+      <button class="btn" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CHECKLIST MASTER DATA STRUCTURE ──────────────────────────────────────────
+const SECTIONS = [
+  {
+    id: 'SM', std: '4-1', title: 'SM — Security Management',
+    desc: 'Organizational security policies, roles, training, and risk management processes.',
+    items: [
+      { id:'SM-1', title:'Security policy for product development defined and documented', desc:'A formal written security policy exists covering all phases of XTM product development lifecycle.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'SM-2', title:'Security roles and responsibilities assigned to named individuals', desc:'Product Security Officer (or equivalent) designated; R&D, QA, and firmware team security duties documented.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'SM-3', title:'Security awareness and role-based training programme in place', desc:'All engineers working on XTM firmware, hardware, and embedded software complete security training annually.', tags:['proc'], priority:'med', classification:'Mandatory' },
+      { id:'SM-4', title:'Security risk assessment process defined and executed per product version', desc:'Risk assessment methodology (STRIDE/TARA or equivalent) applied; results documented and reviewed.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'SM-5', title:'Third-party and supplier security requirements specified in contracts', desc:'Vendors supplying modules (LTE modem, BT chip, Wi-Fi SoC) subject to security requirements in procurement.', tags:['proc','hw'], priority:'med', classification:'Conditional' },
+      { id:'SM-6', title:'Secure development environment (SDE) established and access-controlled', desc:'Build servers, firmware signing keys, and source repos are access-controlled; CI/CD pipeline secured.', tags:['proc','fw'], priority:'high', classification:'Mandatory' },
+      { id:'SM-7', title:'Security metrics defined, collected, and reviewed at management level', desc:'KPIs such as open CVEs, mean-time-to-patch, and test coverage reviewed in management meetings.', tags:['proc'], priority:'low', classification:'Recommended' },
+      { id:'SM-8', title:'Security activities included in project plan and schedule', desc:'Security reviews, threat modelling sessions, and pen-test windows scheduled as project milestones.', tags:['proc'], priority:'med', classification:'Recommended' },
+    ]
+  },
+  {
+    id: 'SR', std: '4-1', title: 'SR — Security Requirements Specification',
+    desc: 'Defining and managing security requirements derived from threat analysis.',
+    items: [
+      { id:'SR-1', title:'Threat model created and maintained for XTM product family', desc:'Threat model covers all interfaces: LTE, Wi-Fi, Bluetooth, Modbus RTU/TCP, embedded web, USB, and physical access.', tags:['proc','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SR-2', title:'Security requirements derived from threat model and documented', desc:'Each threat maps to at least one security requirement with a unique requirement ID.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'SR-3', title:'Security requirements reviewed and approved by authorised stakeholders', desc:'Sign-off from product owner, security lead, and QA before development begins.', tags:['proc'], priority:'med', classification:'Recommended' },
+      { id:'SR-4', title:'Security requirements traceability matrix (RTM) maintained', desc:'Requirements traceable from threat model → design → code → test results.', tags:['proc'], priority:'med', classification:'Mandatory' },
+      { id:'SR-5', title:'Attack surface enumerated for all XTM communication interfaces', desc:'LTE uplink, Wi-Fi AP/client, Bluetooth pairing, Modbus TCP port, web server port, USB OTG — all documented.', tags:['proc','net','wl'], priority:'high', classification:'Mandatory' },
+      { id:'SR-6', title:'Security requirements specified for embedded web interface', desc:'Authentication, session management, HTTPS enforcement, rate limiting, and CSRF protection requirements captured.', tags:['proc','net','critical'], priority:'high', classification:'Conditional' },
+      { id:'SR-7', title:'Security requirements for OTA firmware update mechanism documented', desc:'Requirements cover signing, integrity verification, rollback, and anti-replay for firmware updates.', tags:['proc','fw','critical'], priority:'high', classification:'Mandatory' },
+    ]
+  },
+  {
+    id: 'SD', std: '4-1', title: 'SD — Secure by Design',
+    desc: 'Security architecture, design principles, and attack surface minimisation.',
+    items: [
+      { id:'SD-1', title:'Security architecture document created for XTM platform', desc:'High-level and detailed design show trust boundaries, data flows, and security controls for all subsystems.', tags:['proc','fw'], priority:'high', classification:'Mandatory' },
+      { id:'SD-2', title:'Secure design principles applied: least privilege, defence in depth, fail-secure', desc:'Each software module and communication path reviewed for minimal privilege; no shared admin credentials.', tags:['fw','proc'], priority:'high', classification:'Mandatory' },
+      { id:'SD-3', title:'Attack surface minimisation review conducted', desc:'Unused network ports, services, and interfaces disabled by default; review documented.', tags:['fw','net'], priority:'high', classification:'Mandatory' },
+      { id:'SD-4', title:'Cryptographic controls design reviewed and approved', desc:'Algorithm selection (AES-128+, SHA-256+, TLS 1.2+), key lengths, and key storage locations reviewed.', tags:['fw','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SD-5', title:'Modbus RTU/TCP dual-master+slave access control architecture defined', desc:'Design addresses simultaneous master and slave modes; access control matrix specifies which commands are allowed per role.', tags:['fw','net','critical'], priority:'high', classification:'Conditional' },
+      { id:'SD-6', title:'Wireless interface security architecture reviewed (LTE, Wi-Fi, Bluetooth)', desc:'Each wireless channel has defined authentication, encryption, and key management. BT pairing mode documented.', tags:['fw','wl','critical'], priority:'high', classification:'Conditional' },
+      { id:'SD-7', title:'USB export-only path enforced by design; no write-back to firmware', desc:'Design prevents any USB-sourced data from being executed or written to firmware flash. Hardware and software controls documented.', tags:['hw','fw','critical'], priority:'high', classification:'Conditional' },
+      { id:'SD-8', title:'OTA firmware signing mechanism designed with HSM or secure element', desc:'Signing keys stored in HSM or secure enclave; firmware images verified before flash write.', tags:['fw','hw','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SD-9', title:'Default-deny network policy designed for all communication stacks', desc:'All traffic blocked by default; only explicitly authorised protocols and ports permitted.', tags:['fw','net'], priority:'med', classification:'Mandatory' },
+      { id:'SD-10', title:'Password/credential storage design reviewed — no plaintext secrets', desc:'Credentials stored as salted hashes (bcrypt/Argon2 or equivalent); no hardcoded passwords in firmware.', tags:['fw','critical'], priority:'high', classification:'Mandatory' },
+    ]
+  },
+  {
+    id: 'SI', std: '4-1', title: 'SI — Secure Implementation',
+    desc: 'Coding standards, code review, static analysis, and dependency management.',
+    items: [
+      { id:'SI-1', title:'Secure coding standard adopted and enforced for firmware development', desc:'MISRA C / CERT C or equivalent standard applied; deviations documented and justified.', tags:['fw','proc'], priority:'high', classification:'Mandatory' },
+      { id:'SI-2', title:'Peer code review process in place with security checklist', desc:'All firmware commits reviewed by a second engineer; security checklist items verified (bounds checking, input validation, etc.).', tags:['proc','fw'], priority:'high', classification:'Mandatory' },
+      { id:'SI-3', title:'Static application security testing (SAST) integrated into CI pipeline', desc:'Tools such as Coverity, PC-lint, or SonarQube run on every build; critical findings block release.', tags:['proc','fw'], priority:'high', classification:'Mandatory' },
+      { id:'SI-4', title:'Software Bill of Materials (SBOM) maintained for all third-party components', desc:'All open-source and third-party libraries used in XTM firmware listed with version and licence.', tags:['proc','fw'], priority:'med', classification:'Mandatory' },
+      { id:'SI-5', title:'Known vulnerability scan against SBOM executed before each release', desc:'SBOM checked against NVD/CVE database; HIGH/CRITICAL CVEs resolved before shipping.', tags:['proc','fw','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SI-6', title:'Compiler and linker hardening flags enabled (stack canaries, ASLR, NX)', desc:'Build system configured with -fstack-protector, RELRO, PIE where supported by embedded toolchain.', tags:['fw'], priority:'med', classification:'Recommended' },
+      { id:'SI-7', title:'No hardcoded credentials or sensitive data in firmware image', desc:'Automated scan (truffleHog or grep-based) confirms no passwords, keys, or tokens in binary.', tags:['fw','critical'], priority:'high', classification:'Mandatory' },
+    ]
+  },
+  {
+    id: 'SVV', std: '4-1', title: 'SVV — Security Verification & Validation Testing',
+    desc: 'Security test planning, penetration testing, fuzzing, and vulnerability scanning.',
+    items: [
+      { id:'SVV-1', title:'Security test plan created covering all XTM interfaces', desc:'Test plan maps each threat model threat to at least one test case; ownership and pass criteria defined.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'SVV-2', title:'Penetration test performed against XTM hardware and firmware', desc:'External or independent team performs black/grey-box pen test; findings documented and tracked to closure.', tags:['proc','hw','fw','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SVV-3', title:'Fuzz testing performed on Modbus RTU/TCP parser', desc:'Protocol fuzzer (e.g., boofuzz, AFL) executes against XTM Modbus stack; crashes and hangs documented.', tags:['fw','net','critical'], priority:'high', classification:'Conditional' },
+      { id:'SVV-4', title:'Fuzz testing performed on embedded web interface', desc:'HTTP fuzzer tests web server input handling; focus on authentication bypass and memory corruption.', tags:['fw','net','critical'], priority:'high', classification:'Conditional' },
+      { id:'SVV-5', title:'Web interface security tested per OWASP Top 10', desc:'Authentication, session management, injection, XSS, CSRF, and broken access control tested and documented.', tags:['fw','net','critical'], priority:'high', classification:'Conditional' },
+      { id:'SVV-6', title:'Wireless interface security testing: Wi-Fi, LTE, Bluetooth', desc:'Wi-Fi: WPA3/WPA2 key exchange, deauth testing. BT: pairing bypass attempts. LTE: SIM cloning awareness.', tags:['hw','wl','critical'], priority:'high', classification:'Conditional' },
+      { id:'SVV-7', title:'USB interface isolation verified — confirmed no firmware write-back', desc:'Test attempts to load malicious payload via USB; confirm no execution path exists.', tags:['hw','fw','critical'], priority:'high', classification:'Conditional' },
+      { id:'SVV-8', title:'OTA firmware update security tested (replay, tampering, downgrade)', desc:'Corrupt, replayed, and unsigned firmware images presented to OTA updater; all must be rejected.', tags:['fw','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SVV-9', title:'Denial-of-service resilience tested on all network interfaces', desc:'Flood attacks on Modbus TCP port and web server; device must remain operational or recover gracefully.', tags:['fw','net'], priority:'med', classification:'Mandatory' },
+      { id:'SVV-10', title:'Vulnerability scan (DAST) run on embedded web interface', desc:'Automated scanner (Nikto, ZAP) run against web interface; critical findings resolved pre-release.', tags:['fw','net'], priority:'med', classification:'Conditional' },
+    ]
+  },
+  {
+    id: 'DM', std: '4-1', title: 'DM — Defect Management',
+    desc: 'Security defect tracking, severity classification, and root cause analysis.',
+    items: [
+      { id:'DM-1', title:'Security defect tracking process defined with severity levels', desc:'Issue tracker has a security-specific workflow; severity levels (Critical/High/Medium/Low) defined with SLA for resolution.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'DM-2', title:'Security defects triaged within defined SLA per severity', desc:'Critical: 24h triage, 7d fix; High: 72h triage, 30d fix; tracked and reported.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'DM-3', title:'Root cause analysis (RCA) conducted for Critical security findings', desc:'RCA documented; systemic fixes (process, tooling, training) identified and tracked.', tags:['proc'], priority:'med', classification:'Recommended' },
+      { id:'DM-4', title:'Security defect metrics reviewed in sprint/release retrospectives', desc:'Defect density, escape rate, and age reported to team lead and management.', tags:['proc'], priority:'low', classification:'Recommended' },
+    ]
+  },
+  {
+    id: 'SUM', std: '4-1', title: 'SUM — Security Update Management',
+    desc: 'Vulnerability disclosure, patch development, OTA delivery, and customer notification.',
+    items: [
+      { id:'SUM-1', title:'Coordinated vulnerability disclosure (CVD) policy published', desc:'security@aeronsystems.com (or equivalent) published; responsible disclosure window defined (e.g., 90 days).', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'SUM-2', title:'Security patch development process defined with regression testing', desc:'Patches tested against full regression suite before release; security tests re-run post-patch.', tags:['proc','fw'], priority:'high', classification:'Mandatory' },
+      { id:'SUM-3', title:'OTA update integrity and authenticity verified end-to-end', desc:'SHA-256 hash and RSA/ECDSA signature verified on-device before applying any OTA firmware update.', tags:['fw','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SUM-4', title:'Rollback capability for failed firmware updates implemented and tested', desc:'Device can revert to last-known-good firmware if OTA update fails verification or application.', tags:['fw'], priority:'high', classification:'Mandatory' },
+      { id:'SUM-5', title:'Customer security notification process defined (PSIRT)', desc:'Process to notify customers of critical vulnerabilities within 72h of confirmed impact; advisory format defined.', tags:['proc'], priority:'med', classification:'Mandatory' },
+      { id:'SUM-6', title:'End-of-life (EOL) security support policy defined for XTM family', desc:'Minimum support period and security patch commitment communicated in product documentation.', tags:['proc'], priority:'low', classification:'Recommended' },
+    ]
+  },
+  {
+    id: 'SG', std: '4-1', title: 'SG — Security Guidelines Documentation',
+    desc: 'Installation guides, hardening guides, secure configuration, and operational guidance.',
+    items: [
+      { id:'SG-1', title:'Security installation and commissioning guide published for XTM', desc:'Covers network placement, required firewall rules, initial credential change procedure.', tags:['proc','net'], priority:'high', classification:'Mandatory' },
+      { id:'SG-2', title:'Secure configuration hardening guide available to customers', desc:'Lists recommended settings: disable unused interfaces, change defaults, enable logging, TLS enforcement.', tags:['proc'], priority:'high', classification:'Mandatory' },
+      { id:'SG-3', title:'Default credential change mandatory at first boot — documented', desc:'XTM prompts user to set unique password on first access; default credentials not persistent.', tags:['fw','critical'], priority:'high', classification:'Mandatory' },
+      { id:'SG-4', title:'Network segmentation recommendations documented (DMZ, Purdue model)', desc:'Guide recommends placement of XTM at appropriate Purdue level with firewall rules.', tags:['proc','net'], priority:'med', classification:'Recommended' },
+      { id:'SG-5', title:'Secure disposal/decommissioning procedure documented', desc:'Factory reset procedure confirmed to wipe all credentials, keys, and configuration data.', tags:['proc','hw'], priority:'med', classification:'Mandatory' },
+    ]
+  },
+  {
+    id: 'CR1', std: '4-2', title: 'CR 1 — Identification & Authentication Control',
+    desc: 'All users, devices, and software must be identified and authenticated before access.',
+    items: [
+      { id:'CR-1.1', title:'Human user identification and authentication enforced on web interface', desc:'All web UI access requires unique username + strong password or certificate. No anonymous access to operational functions.', tags:['fw','net','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-1.2', title:'Software process and device authentication enforced (Modbus, MQTT, etc.)', desc:'Any software client connecting via Modbus TCP or other protocol authenticated; device certificates or API keys required.', tags:['fw','net','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-1.3', title:'Account management: create, modify, disable, delete accounts', desc:'Web interface provides admin functions to manage user accounts; disabled accounts cannot authenticate.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-1.4', title:'Unique identifier assigned to each user and device account', desc:'No shared accounts; each operator has a unique login; device accounts use unique identifiers.', tags:['fw','sl2'], priority:'high', classification:'RE — SL 2 Enhancement' },
+      { id:'CR-1.5', title:'Authenticator (password) management enforced: complexity, expiry, history', desc:'Min 8 chars, mixed case + digit + special; max 90-day expiry; last 5 passwords rejected.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-1.6', title:'Wireless access management: LTE, Wi-Fi, and Bluetooth authentication', desc:'LTE: SIM-based authentication. Wi-Fi: WPA2-Enterprise or WPA3-Personal minimum. BT: authenticated pairing only.', tags:['fw','wl','sl2','critical'], priority:'high', classification:'Conditional' },
+      { id:'CR-1.7', title:'Password strength meets minimum complexity requirements', desc:'Password policy enforced programmatically; weak passwords rejected at entry.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-1.8', title:'PKI / certificate-based authentication supported for remote access', desc:'TLS client certificate option available for remote web or MQTT connections to XTM.', tags:['fw','net','sl2'], priority:'med', classification:'Recommended' },
+      { id:'CR-1.9', title:'Public key authentication strength: minimum 2048-bit RSA or 256-bit ECC', desc:'Cryptographic library configuration verified; weak key generation rejected.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-1.10', title:'Authenticator feedback masked — no credential leak on failed login', desc:'Failed login response does not indicate whether username or password was wrong.', tags:['fw','net','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-1.11', title:'Account lockout after consecutive failed login attempts', desc:'Web UI locks account for 15+ minutes after 5 failed attempts; alert generated.', tags:['fw','net','sl2','critical'], priority:'high', classification:'RE — SL 2 Enhancement' },
+      { id:'CR-1.12', title:'System use notification displayed before authentication', desc:'Warning banner shown on web login page stating authorised use only.', tags:['fw','sl2'], priority:'low', classification:'Recommended' },
+      { id:'CR-1.13', title:'Remote access via untrusted networks controlled — VPN or TLS enforced', desc:'XTM remote web access accessible only over HTTPS (TLS 1.2+); HTTP redirected or disabled.', tags:['fw','net','sl2','critical'], priority:'high', classification:'Mandatory' },
+    ]
+  },
+  {
+    id: 'CR2', std: '4-2', title: 'CR 2 — Use Control',
+    desc: 'Authorisation enforcement, session management, audit logging, and portable device control.',
+    items: [
+      { id:'CR-2.1', title:'Role-based authorisation enforced: admin, operator, read-only roles defined', desc:'XTM web UI restricts commands by role; read-only users cannot change config or issue control commands.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-2.2', title:'Wireless interface use controlled and restricted to authorised users', desc:'Wi-Fi and Bluetooth connectivity restricted to authorised users/devices; unauthorised connections rejected.', tags:['fw','wl','sl2'], priority:'high', classification:'Conditional' },
+      { id:'CR-2.3', title:'USB portable device use controlled — export-only enforced', desc:'USB path confirmed write-only for data export; no execution of USB-sourced code possible.', tags:['hw','fw','sl2','critical'], priority:'high', classification:'Conditional' },
+      { id:'CR-2.4', title:'Mobile code (firmware updates) origin and integrity verified before execution', desc:'Only cryptographically signed firmware from authorised source accepted for OTA or USB-triggered update.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-2.5', title:'Session lock / auto-timeout enforced on web interface (≤15 min idle)', desc:'Web session terminates after configurable idle timeout (default ≤15 min); re-authentication required.', tags:['fw','net','sl2','critical'], priority:'high' , classification:'RE — SL 2 Enhancement' },
+      { id:'CR-2.6', title:'Remote session termination capability available to administrator', desc:'Admin can forcibly terminate any active user session from management interface.', tags:['fw','sl2'], priority:'med', classification:'Recommended' },
+      { id:'CR-2.7', title:'Concurrent session limits enforced per user account', desc:'Max simultaneous sessions per account configurable; excess sessions rejected.', tags:['fw','sl2'], priority:'med', classification:'Recommended' },
+      { id:'CR-2.8', title:'Auditable security events logged: login, logout, config changes, failures', desc:'All authentication events, configuration changes, and access failures logged with timestamp and user ID.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-2.9', title:'Audit log storage capacity sufficient; log rotation managed', desc:'Log storage sized for ≥90 days of events; rotation policy does not delete logs before archival.', tags:['fw','sl2'], priority:'med', classification:'Mandatory' },
+      { id:'CR-2.10', title:'Response to audit processing failure — alert generated', desc:'If log write fails, alarm raised and/or device fails to a safe state with alert to operator.', tags:['fw','sl2'], priority:'med', classification:'Recommended' },
+      { id:'CR-2.11', title:'Accurate timestamps on all audit log entries (NTP synchronised)', desc:'XTM synchronises system clock via NTP; all log entries include UTC timestamp.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-2.12', title:'Non-repudiation: log entries cryptographically protected from tampering', desc:'Audit logs signed or stored with integrity protection so entries cannot be altered undetected.', tags:['fw','sl2'], priority:'med', classification:'RE — SL 2 Enhancement' },
+    ]
+  },
+  {
+    id: 'CR3', std: '4-2', title: 'CR 3 — System Integrity',
+    desc: 'Communication integrity, malicious code protection, firmware signing, and input validation.',
+    items: [
+      { id:'CR-3.1', title:'Communication integrity: Modbus TCP traffic integrity protected', desc:'Modbus TCP sessions use TLS or application-level CRC/MAC; frames cannot be replayed or tampered undetected.', tags:['fw','net','sl2','critical'], priority:'high', classification:'RE — SL 2 Enhancement' },
+      { id:'CR-3.2', title:'Malicious code protection mechanisms in place', desc:'Firmware does not execute unsigned code; no unauthenticated code loading path exists.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-3.3', title:'Security functionality verification at startup (secure boot)', desc:'XTM verifies firmware signature at boot; fails to safe state if verification fails.', tags:['hw','fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-3.4', title:'Software and information integrity verified (firmware signing, config signing)', desc:'Firmware images signed with ECDSA/RSA; configuration files hash-verified before application.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-3.5', title:'Input validation on all external inputs: web, Modbus, BT, USB data', desc:'All input data validated for type, range, length, and format before processing; invalid input rejected.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-3.6', title:'Deterministic output: device behaves predictably under unexpected inputs', desc:'Error conditions produce defined, safe outputs — no undefined behaviour or crash-and-reboot loops.', tags:['fw','sl2'], priority:'med', classification:'Mandatory' },
+      { id:'CR-3.7', title:'Error handling: no sensitive information disclosed in error messages', desc:'Stack traces, internal paths, or credentials not exposed in error responses to web UI or protocol responses.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-3.8', title:'Web session integrity: CSRF protection, secure cookies, HTTPS-only', desc:'CSRF tokens on state-changing operations; cookies set with Secure and HttpOnly flags.', tags:['fw','net','sl2','critical'], priority:'high', classification:'Conditional' },
+      { id:'CR-3.9', title:'Audit log integrity protected — logs not modifiable by non-admin', desc:'Log files permission-restricted; integrity protection applied to prevent tampering.', tags:['fw','sl2'], priority:'med', classification:'Mandatory' },
+    ]
+  },
+  {
+    id: 'CR4', std: '4-2', title: 'CR 4 — Data Confidentiality',
+    desc: 'Encryption of data in transit and at rest, key management, and data persistence.',
+    items: [
+      { id:'CR-4.1', title:'Sensitive data encrypted in transit on all network interfaces', desc:'TLS 1.2+ enforced on web interface; LTE uses SIM-based encryption; Wi-Fi uses WPA2/3; BT uses encryption mode.', tags:['fw','net','wl','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-4.2', title:'Sensitive data (credentials, keys) not persisted in plaintext on storage', desc:'All credentials hashed (bcrypt/Argon2); private keys encrypted at rest or in secure element.', tags:['fw','hw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-4.3', title:'Approved cryptographic algorithms used — no weak or deprecated algorithms', desc:'No MD5, SHA-1, DES, RC4, or RSA < 2048. TLS 1.0/1.1 disabled. Cipher suite list reviewed.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-4.4', title:'Cryptographic key management: generation, storage, rotation, destruction', desc:'Key lifecycle procedure documented; keys stored in secure element or encrypted key store; rotation policy defined.', tags:['fw','hw','sl2'], priority:'high', classification:'Mandatory' },
+    ]
+  },
+  {
+    id: 'CR5', std: '4-2', title: 'CR 5 — Restricted Data Flow',
+    desc: 'Network segmentation, zone boundary protection, and traffic filtering.',
+    items: [
+      { id:'CR-5.1', title:'Network segmentation capability: XTM supports VLAN or firewall placement', desc:'XTM designed to operate within a segmented network; documentation specifies recommended zone placement.', tags:['hw','net','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-5.2', title:'Zone boundary protection: only required protocols and ports active', desc:'XTM exposes only documented and required ports; all others closed/filtered; port list maintained.', tags:['fw','net','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-5.3', title:'Unnecessary peer-to-peer communication restricted', desc:'XTM does not initiate unsolicited outbound connections to unknown endpoints; egress filtering documented.', tags:['fw','net','sl2'], priority:'med', classification:'Recommended' },
+      { id:'CR-5.4', title:'Application partitioning: web UI, control logic, and communication stacks isolated', desc:'Process isolation or memory partitioning prevents web UI compromise from directly affecting control logic.', tags:['fw','sl2'], priority:'high', classification:'RE — SL 2 Enhancement' },
+    ]
+  },
+  {
+    id: 'CR6', std: '4-2', title: 'CR 6 — Timely Response to Events',
+    desc: 'Audit log access, security incident detection, and continuous monitoring capability.',
+    items: [
+      { id:'CR-6.1', title:'Audit logs accessible to authorised users and exportable', desc:'Admin can view, filter, and export audit logs from web UI; logs also available via syslog/MQTT for SIEM integration.', tags:['fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-6.2', title:'Security alert generation for anomalous events', desc:'XTM generates alerts for repeated failed logins, unauthorised interface access, and integrity failures.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-6.3', title:'Incident response procedure defined for XTM security events', desc:'Internal runbook for responding to XTM security alerts; escalation path to PSIRT defined.', tags:['proc','sl2'], priority:'med', classification:'Recommended' },
+    ]
+  },
+  {
+    id: 'CR7', std: '4-2', title: 'CR 7 — Resource Availability',
+    desc: 'DoS protection, backup, recovery, least functionality, and component inventory.',
+    items: [
+      { id:'CR-7.1', title:'Denial-of-service protection on all network interfaces', desc:'Rate limiting on web server and Modbus TCP port; connection queue limits prevent resource exhaustion.', tags:['fw','net','sl2','critical'], priority:'high', classification:'RE — SL 2 Enhancement' },
+      { id:'CR-7.2', title:'Resource management: CPU, memory, and storage limits enforced', desc:'Watchdog timer active; runaway processes killed; memory allocation limits prevent heap exhaustion.', tags:['fw','hw','sl2'], priority:'med', classification:'Mandatory' },
+      { id:'CR-7.3', title:'Configuration backup and restore capability available', desc:'Admin can backup full configuration; restore procedure tested and documented.', tags:['fw','sl2'], priority:'med', classification:'Recommended' },
+      { id:'CR-7.4', title:'Device recovery and reconstitution from known-good state', desc:'Factory reset to signed baseline firmware available; recovery procedure documented.', tags:['hw','fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-7.5', title:'Power failure recovery: device returns to secure state after power cycle', desc:'On unexpected power loss, XTM resumes in previous secure configuration without exposing unauthenticated access.', tags:['hw','fw','sl2'], priority:'high', classification:'Mandatory' },
+      { id:'CR-7.6', title:'Network and security configuration settings documented and exported', desc:'All security-relevant settings exportable; changes logged in audit trail.', tags:['fw','sl2'], priority:'med', classification:'Recommended' },
+      { id:'CR-7.7', title:'Least functionality: only required services and ports enabled by default', desc:'Fresh XTM build audit confirms no unnecessary daemons, protocols, or open ports beyond documented set.', tags:['fw','sl2','critical'], priority:'high', classification:'Mandatory' },
+      { id:'CR-7.8', title:'Component inventory: hardware and software components documented', desc:'Bill of Materials (BOM) and SBOM maintained; versions tracked per firmware release.', tags:['hw','fw','proc','sl2'], priority:'med', classification:'Mandatory' },
+    ]
+  },
+];
+
+// ─── STATE ENGINE CONFIGS ──────────────────────────────────────────────────
+// Now supports objects containing dual tracks: { dev: 'not-started'|'tbd'|'under-development'|'done', na: false|true, starred: false|true }
+const state = {}; 
+const filters = { std: 'all', classification: 'all', status: 'all', tag: 'all' };
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('aeron_iec62443_v6_state');
+    if (saved) {
+      Object.assign(state, JSON.parse(saved));
+    } else {
+      initDefaultState();
+    }
+  } catch(e) { initDefaultState(); }
+}
+
+function initDefaultState() {
+  SECTIONS.forEach(s => {
+    s.items.forEach(i => {
+      state[i.id] = { dev: 'not-started', na: false, starred: false };
+    });
+  });
+}
+
+function saveState() {
+  try { localStorage.setItem('aeron_iec62443_v6_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function getItemState(id) {
+  if (!state[id]) state[id] = { dev: 'not-started', na: false, starred: false };
+  return state[id];
+}
+
+// ─── RENDERING ACTIONS ─────────────────────────────────────────────────────
+function tagHTML(tags, classification) {
+  const map = { hw:'Hardware', fw:'Firmware', proc:'Process', sl2:'SL 2 Upgrade', net:'Network', wl:'Wireless', critical:'Critical' };
+  let html = tags.map(t => `<span class="tag tag-${t}">${map[t]||t}</span>`).join('');
+  if (classification) {
+    const clsClass = classification.toLowerCase().replace(/[^a-z0-9]/g, '');
+    html += `<span class="tag tag-cls tag-${clsClass}">${classification}</span>`;
+  }
+  return html;
+}
+
+function renderAll() {
+  const container = document.getElementById('mainContent');
+  container.innerHTML = '';
+
+  SECTIONS.forEach(sec => {
+    const el = document.createElement('div');
+    el.className = 'section';
+    el.id = `sec-${sec.id}`;
+
+    const allItems = sec.items;
+    const total = allItems.length;
+    
+    el.innerHTML = `
+      <div class="section-header" onclick="toggleSection('${sec.id}', event)">
+        <span class="section-toggle">▾</span>
+        <span class="section-std ${sec.std === '4-1' ? 'std-41' : 'std-42'}">IEC 62443-${sec.std}</span>
+        <span class="section-title">${sec.title}</span>
+        <span class="section-count section-mini-progress">
+          <div class="mini-bar"><div class="mini-fill" style="width:0%" id="mini-${sec.id}"></div></div>
+          <span id="seccount-${sec.id}" style="min-width:60px;text-align:right">0/${total}</span>
+        </span>
+      </div>
+      <div class="items-wrapper" id="wrap-${sec.id}">
+        <div class="items-container" id="items-${sec.id}"></div>
+      </div>`;
+
+    container.appendChild(el);
+
+    const itemsEl = el.querySelector(`#items-${sec.id}`);
+    sec.items.forEach(item => {
+      const itState = getItemState(item.id);
+      
+      const div = document.createElement('div');
+      div.id = `item-node-${item.id}`;
+      div.dataset.id = item.id;
+      div.dataset.std = sec.std;
+      div.dataset.classification = item.classification || 'Mandatory';
+      div.dataset.tags = item.tags.join(',');
+      div.dataset.title = item.title.toLowerCase();
+      div.dataset.desc = (item.desc||'').toLowerCase();
+      
+      div.innerHTML = `
+        <div class="star-btn" onclick="toggleStar('${item.id}', event)">★</div>
+        <div class="item-priority priority-${item.priority}"></div>
+        <div class="item-body">
+          <div class="item-header-row">
+            <div class="item-id">${item.id}</div>
+            <div class="item-title">${item.title}</div>
+          </div>
+          ${item.desc ? `<div class="item-desc">${item.desc}</div>` : ''}
+          <div class="item-tags">${tagHTML(item.tags, item.classification)}</div>
+        </div>
+        <div class="state-pill" onclick="cycleDevStatus('${item.id}', event)"></div>
+        <div class="na-action-btn" onclick="toggleNA('${item.id}', event)">N/A</div>`;
+        
+      itemsEl.appendChild(div);
+      syncItemDOMClasses(item.id);
+    });
+  });
+
+  applyFilters();
+  updateStats();
+  renderStarredDashboard();
+}
+
+function syncItemDOMClasses(id) {
+  const el = document.getElementById(`item-node-${id}`);
+  if (!el) return;
+  const itState = getItemState(id);
+  
+  // Clean classes
+  el.className = 'item';
+  el.classList.remove('not-started', 'tbd', 'under-development', 'done', 'na', 'starred');
+  
+  if (itState.na) {
+    el.classList.add('na');
+    el.querySelector('.state-pill').style.display = 'none';
+  } else {
+    el.classList.add(itState.dev);
+    const pill = el.querySelector('.state-pill');
+    pill.style.display = 'block';
+    
+    // Label parsing format mapping
+    if (itState.dev === 'not-started') pill.textContent = 'Not Started';
+    if (itState.dev === 'tbd') pill.textContent = 'TBD';
+    if (itState.dev === 'under-development') pill.textContent = 'Under Development';
+    if (itState.dev === 'done') pill.textContent = 'Done';
+  }
+  
+  if (itState.starred) {
+    el.classList.add('starred');
+  }
+}
+
+function toggleSection(id, event) {
+  const wrap = document.getElementById(`wrap-${id}`);
+  const hdr = document.querySelector(`#sec-${id} .section-header`);
+  wrap.classList.toggle('collapsed');
+  hdr.classList.toggle('collapsed');
+}
+
+// ─── INTERACTIVE ACTIONS TRACKS ─────────────────────────────────────────────
+function cycleDevStatus(id, event) {
+  if (event) event.stopPropagation();
+  const itState = getItemState(id);
+  if (itState.na) return; // N/A items can't change status
+  
+  const sequence = ['not-started', 'tbd', 'under-development', 'done'];
+  let idx = sequence.indexOf(itState.dev);
+  idx = (idx + 1) % sequence.length;
+  itState.dev = sequence[idx];
+  
+  saveState();
+  syncItemDOMClasses(id);
+  updateStats();
+  renderStarredDashboard();
+}
+
+function toggleNA(id, event) {
+  if (event) event.stopPropagation();
+  const itState = getItemState(id);
+  itState.na = !itState.na;
+  
+  saveState();
+  syncItemDOMClasses(id);
+  updateStats();
+  renderStarredDashboard();
+}
+
+function toggleStar(id, event) {
+  if (event) event.stopPropagation();
+  const itState = getItemState(id);
+  itState.starred = !itState.starred;
+  
+  saveState();
+  syncItemDOMClasses(id);
+  updateStats();
+  renderStarredDashboard();
+}
+
+// ─── TOP DASHBOARD COMPONENT RENDER ──────────────────────────────────────────
+function renderStarredDashboard() {
+  const panel = document.getElementById('starredDashboard');
+  const grid = document.getElementById('starredGrid');
+  grid.innerHTML = '';
+  
+  let count = 0;
+  SECTIONS.forEach(sec => {
+    sec.items.forEach(item => {
+      const itState = getItemState(item.id);
+      if (itState.starred) {
+        count++;
+        const card = document.createElement('div');
+        card.className = 'star-card';
+        
+        // Define color styles depending on status states
+        let statusLabel = '';
+        let statusColor = 'var(--muted)';
+        if (itState.na) {
+          statusLabel = 'N/A';
+        } else {
+          if (itState.dev === 'not-started') { statusLabel = 'Not Started'; statusColor = 'var(--status-notstarted)'; }
+          if (itState.dev === 'tbd') { statusLabel = 'TBD'; statusColor = 'var(--status-tbd)'; }
+          if (itState.dev === 'under-development') { statusLabel = 'Under Dev'; statusColor = 'var(--status-underdev)'; }
+          if (itState.dev === 'done') { statusLabel = 'Done'; statusColor = 'var(--status-done)'; }
+        }
+        
+        card.innerHTML = `
+          <div class="star-card-info">
+            <div class="star-card-id">${item.id} [${sec.std}]</div>
+            <div class="star-card-name" title="${item.title}">${item.title}</div>
+          </div>
+          <div style="font-size:10px; font-weight:700; color:#fff; background:${statusColor}; padding:2px 6px; border-radius:3px; white-space:nowrap">${statusLabel}</div>
+        `;
+        grid.appendChild(card);
+      }
+    });
+  });
+  
+  if (count > 0) {
+    panel.classList.add('visible');
+  } else {
+    panel.classList.remove('visible');
+  }
+}
+
+// ─── FILTER LOGIC CHIPS PROPERTIES ──────────────────────────────────────────
+function setFilter(type, val, chip) {
+  filters[type] = val;
+  document.querySelectorAll(`[data-filter="${type}"]`).forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  
+  document.querySelectorAll('.item').forEach(el => {
+    const id = el.dataset.id;
+    const std = el.dataset.std;
+    const classification = el.dataset.classification;
+    const tags = el.dataset.tags.split(',');
+    const itState = getItemState(id);
+
+    const stdOk = filters.std === 'all' || std === filters.std;
+    const classOk = filters.classification === 'all' || classification === filters.classification;
+    
+    // Evaluate Status Filters Against Expanded Targets
+    let statusOk = false;
+    if (filters.status === 'all') statusOk = true;
+    else if (filters.status === 'starred') statusOk = itState.starred;
+    else if (filters.status === 'na') statusOk = itState.na;
+    else statusOk = (!itState.na && itState.dev === filters.status);
+
+    const tagOk = filters.tag === 'all' || tags.includes(filters.tag);
+    const searchOk = !search || el.dataset.title.includes(search) || el.dataset.desc.includes(search) || id.toLowerCase().includes(search);
+
+    el.classList.toggle('hidden', !(stdOk && classOk && statusOk && tagOk && searchOk));
+  });
+
+  // Dynamic visibility handling for parent categories
+  SECTIONS.forEach(sec => {
+    const container = document.getElementById(`items-${sec.id}`);
+    if (!container) return;
+    const anyVisible = [...container.querySelectorAll('.item')].some(e => !e.classList.contains('hidden'));
+    const sectionElement = document.getElementById(`sec-${sec.id}`);
+    if (sectionElement) sectionElement.style.display = anyVisible ? '' : 'none';
+  });
+  
+  updateSectionMinis();
+}
+
+// ─── STATS CALCULATIONS ENGINE ───────────────────────────────────────────────
+function updateStats() {
+  let total=0, ns=0, tbd=0, ud=0, done=0, na=0;
+  let total41=0, done41=0, na41=0;
+  let total42=0, done42=0, na42=0;
+
+  SECTIONS.forEach(sec => {
+    sec.items.forEach(item => {
+      total++;
+      const itState = getItemState(item.id);
+      
+      if (itState.na) {
+        na++;
+        if (sec.std === '4-1') na41++; else na42++;
+      } else {
+        if (itState.dev === 'not-started') ns++;
+        if (itState.dev === 'tbd') tbd++;
+        if (itState.dev === 'under-development') ud++;
+        if (itState.dev === 'done') {
+          done++;
+          if (sec.std === '4-1') done41++; else done42++;
+        }
+      }
+
+      if (sec.std === '4-1') total41++; else total42++;
+    });
+  });
+
+  // Metrics logic profiles definitions
+  const applicableTotal = total - na;
+  const pct = applicableTotal ? Math.round(done / applicableTotal * 100) : 0;
+  
+  const app41 = total41 - na41;
+  const pct41 = app41 ? Math.round(done41 / app41 * 100) : 0;
+  
+  const app42 = total42 - na42;
+  const pct42 = app42 ? Math.round(done42 / app42 * 100) : 0;
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-ns').textContent = ns;
+  document.getElementById('stat-tbd').textContent = tbd;
+  document.getElementById('stat-ud').textContent = ud;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-na').textContent = na;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  
+  document.getElementById('prog-label').textContent = `${done} of ${applicableTotal} requirements verified (${na} N/A configurations marked)`;
+
+  document.getElementById('prog-41').style.width = pct41 + '%';
+  document.getElementById('pct-41').textContent = pct41 + '%';
+  document.getElementById('prog-42').style.width = pct42 + '%';
+  document.getElementById('pct-42').textContent = pct42 + '%';
+}
+
+function updateSectionMinis() {
+  SECTIONS.forEach(sec => {
+    let secTotal = 0;
+    let secDone = 0;
+    let secNa = 0;
+    
+    sec.items.forEach(item => {
+      secTotal++;
+      const itState = getItemState(item.id);
+      if (itState.na) secNa++;
+      else if (itState.dev === 'done') secDone++;
+    });
+    
+    const applicable = secTotal - secNa;
+    const pct = applicable ? Math.round(secDone / applicable * 100) : 0;
+    
+    const mini = document.getElementById(`mini-${sec.id}`);
+    const cnt = document.getElementById(`seccount-${sec.id}`);
+    if (mini) mini.style.width = pct + '%';
+    if (cnt) cnt.textContent = `${secDone}/${applicable} Done`;
+  });
+}
+
+// ─── DATA DATA EXPORTS PORTS ────────────────────────────────────────────────
+function exportCSV() {
+  const total = SECTIONS.flatMap(s => s.items).length;
+  document.getElementById('modalBody').innerHTML =
+    `<p style="color:var(--muted);font-size:13px">Download full project schema data containing all custom stars, priorities, configurations and engineering cycle metrics tracking states.</p>`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function doExport() {
+  const rows = [['ID','Standard','Section','Title','DevStatus','IsNA','PinnedStar','Classification','Priority','Tags']];
+  SECTIONS.forEach(sec => {
+    sec.items.forEach(item => {
+      const itState = getItemState(item.id);
+      rows.push([
+        item.id, `IEC 62443-${sec.std}`, sec.title.replace(/,/g,' '),
+        `"${item.title.replace(/"/g,'""')}"`,
+        itState.dev, itState.na ? 'YES' : 'NO', itState.starred ? 'YES' : 'NO',
+        item.classification, item.priority, item.tags.join('|')
+      ]);
+    });
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'aeron_xtm_compliance_tracking.csv';
+  a.click();
+  closeModal();
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+function resetAll() {
+  if (!confirm('Clear all task matrices and reset to defaults?')) return;
+  initDefaultState();
+  saveState();
+  SECTIONS.forEach(s => { s.items.forEach(i => syncItemDOMClasses(i.id)); });
+  updateStats();
+  applyFilters();
+  renderStarredDashboard();
+}
+
+// ─── ENGINE INITS ───────────────────────────────────────────────────────────
+loadState();
+renderAll();
+</script>
+</body>
+</html>
